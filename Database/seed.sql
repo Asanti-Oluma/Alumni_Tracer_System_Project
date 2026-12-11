@@ -1,0 +1,6 @@
+-- ==========================================
+-- Alumni Tracer System
+-- Database Seed Data
+-- Description: Inserts initial and sample
+-- records into the database tables.
+-- ==========================================

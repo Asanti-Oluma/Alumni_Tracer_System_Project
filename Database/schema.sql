@@ -1,0 +1,6 @@
+-- ==========================================
+-- Alumni Tracer System
+-- Database Schema
+-- Description: Defines the database tables,
+-- relationships, constraints, and indexes.
+-- ==========================================
