@@ -194,3 +194,67 @@ CREATE TABLE survey_responses (
         ON DELETE CASCADE,
     CONSTRAINT unique_alumni_survey_response UNIQUE (survey_id, alumni_id)
 );
+
+
+
+-- NOTIFICATIONS 
+
+CREATE TABLE notifications (
+    notification_id SERIAL PRIMARY KEY,
+    survey_id INTEGER NOT NULL,
+    alumni_id INTEGER NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    sent_at TIMESTAMPTZ,
+
+    CONSTRAINT fk_notification_survey
+        FOREIGN KEY (survey_id)
+        REFERENCES surveys(survey_id),
+
+    CONSTRAINT fk_notification_alumni
+        FOREIGN KEY (alumni_id)
+        REFERENCES alumni(alumni_id),
+
+    CONSTRAINT chk_notification_type
+        CHECK (type IN ('Opening notice', 'Reminder')),
+
+    CONSTRAINT chk_notification_status
+        CHECK (status IN ('Pending', 'Sent', 'Failed', 'Retried'))
+);
+
+
+
+-- AUDIT LOGS 
+
+CREATE TABLE audit_logs (
+    log_id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    action VARCHAR(255) NOT NULL,
+    target VARCHAR(255) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_audit_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(user_id)
+);
+
+
+
+-- AUDIT LOG FUTURE DATE VALIDATION
+
+CREATE OR REPLACE FUNCTION check_audit_log_date()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.created_at > CURRENT_TIMESTAMP THEN
+        RAISE EXCEPTION 'Audit log creation date cannot be in the future';
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+
+CREATE TRIGGER trg_check_audit_log_date
+BEFORE INSERT OR UPDATE ON audit_logs
+FOR EACH ROW
+EXECUTE FUNCTION check_audit_log_date();
