@@ -152,3 +152,45 @@ CREATE TABLE survey_targets (
     CONSTRAINT chk_graduation_year
         CHECK (graduation_year BETWEEN 1950 AND 2100)
 );
+
+-- TABLE: SURVEY QUESTION
+CREATE TABLE survey_questions (
+    question_id SERIAL PRIMARY KEY,
+    admin_id INTEGER NOT NULL,
+    survey_id INTEGER NOT NULL,
+    question_text TEXT NOT NULL,
+    question_type VARCHAR(50) NOT NULL 
+        CHECK (
+            question_type IN (
+                'text', 
+                'single choice', 
+                'multiple choice',
+                'number', 
+                'rating'
+            )
+        ),
+    options JSONB,
+    is_required BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT fk_question_survey
+        FOREIGN KEY (survey_id) 
+        REFERENCES surveys(survey_id) 
+        ON DELETE CASCADE
+);
+
+-- TABLE: SURVEY RESPONSE
+CREATE TABLE survey_responses (
+    response_id SERIAL PRIMARY KEY,
+    survey_id INTEGER NOT NULL,
+    alumni_id INTEGER NOT NULL,
+    answers JSONB NOT NULL,
+    submitted_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_response_survey 
+        FOREIGN KEY (survey_id) 
+        REFERENCES surveys(survey_id) 
+        ON DELETE CASCADE,
+    CONSTRAINT fk_response_alumni 
+        FOREIGN KEY (alumni_id) 
+        REFERENCES alumni(alumni_id) 
+        ON DELETE CASCADE,
+    CONSTRAINT unique_alumni_survey_response UNIQUE (survey_id, alumni_id)
+);
