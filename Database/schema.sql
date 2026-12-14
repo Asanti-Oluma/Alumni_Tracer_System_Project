@@ -37,7 +37,9 @@ CREATE TABLE users (
     failed_attempts INTEGER NOT NULL DEFAULT 0,
 
     locked_until TIMESTAMPTZ,
-
+    must_change_password   BOOLEAN NOT NULL DEFAULT FALSE,
+    reset_token_hash       VARCHAR(255),
+    reset_token_expires_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 
     -- Foreign key relationship
@@ -96,10 +98,7 @@ CREATE TABLE department_heads (
 CREATE INDEX department_heads_department_idx
     ON department_heads(department_id);
 
--- ==========================================
 -- TABLE 4: SURVEYS
--- Member 4: Bontu
--- ==========================================
 
 CREATE TABLE surveys (
     survey_id SERIAL PRIMARY KEY,
@@ -229,10 +228,7 @@ CREATE TABLE employment_records (
 
 CREATE INDEX idx_employment_records_alumni_id
     ON employment_records(alumni_id);
--- ==========================================
 -- TABLE 5: SURVEY_TARGETS
--- Member 4: Bontu
--- ==========================================
 
 CREATE TABLE survey_targets (
     survey_id INTEGER NOT NULL,
