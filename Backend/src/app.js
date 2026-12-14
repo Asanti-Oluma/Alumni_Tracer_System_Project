@@ -10,6 +10,7 @@ const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
   .filter(Boolean);
 
 const employmentRecordRoutes = require("./routes/employmentRecordRoutes");
+const importUserRoutes = require("./routes/importUsers");
 
 app.use(
   cors({
@@ -44,6 +45,9 @@ app.get("/api/health", async (req, res, next) => {
 app.use("/api/auth", require("./routes/authRoutes"));
 
 app.use("/api/employment-records", employmentRecordRoutes);
+
+// FR owners: mount feature routers here after agreeing on each route prefix.
+app.use("/api/admin/users", importUserRoutes);
 
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "API route not found" });
