@@ -9,6 +9,8 @@ const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+const employmentRecordRoutes = require("./routes/employmentRecordRoutes");
+
 app.use(
   cors({
     origin(origin, callback) {
@@ -40,6 +42,9 @@ app.get("/api/health", async (req, res, next) => {
 // Example:
 // app.use("/api/employment-records", employmentRecordRoutes);
 app.use("/api/auth", require("./routes/authRoutes"));
+
+app.use("/api/employment-records", employmentRecordRoutes);
+
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "API route not found" });
 });

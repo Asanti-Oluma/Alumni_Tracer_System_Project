@@ -1,30 +1,34 @@
-const jwt = require('jsonwebtoken');
-const { env } = require('../config/env');
-const { userRepository } = require('../repositories/userRepository');
+const jwt = require("jsonwebtoken");
+const { env } = require("../config/env");
+const { userRepository } = require("../repositories/userRepository");
 
 function signToken(user) {
-  return jwt.sign({ user_id: user.user_id, role: user.role_name }, env.jwtSecret, {
-    expiresIn: env.jwtExpiresIn,
-  });
+  return jwt.sign(
+    { user_id: user.user_id, role: user.role_name },
+    env.jwtSecret,
+    {
+      expiresIn: env.jwtExpiresIn,
+    }
+  );
 }
 
 // Put on any route that needs a logged-in user. Sets req.user.
 async function authenticateJWT(req, res, next) {
   try {
-    const header = req.headers.authorization || '';
-    const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
     if (!token) {
-      return res.status(401).json({ error: 'Authentication required.' });
+      return res.status(401).json({ error: "Authentication required." });
     }
 
     const decoded = jwt.verify(token, env.jwtSecret);
     const user = await userRepository.findSessionUser(decoded.user_id);
 
     if (!user) {
-      return res.status(401).json({ error: 'Invalid session.' });
+      return res.status(401).json({ error: "Invalid session." });
     }
-    if (user.status !== 'ACTIVE') {
-      return res.status(403).json({ error: 'Account is not active.' });
+    if (user.status !== "ACTIVE") {
+      return res.status(403).json({ error: "Account is not active." });
     }
 
     req.user = {
@@ -38,21 +42,29 @@ async function authenticateJWT(req, res, next) {
       alumni_id: user.alumni_id || null,
       student_id: user.student_id || null,
       // Used to limit department heads / alumni to their own department
-      department_id: user.head_department_id || user.alumni_department_id || null,
+      department_id:
+        user.head_department_id || user.alumni_department_id || null,
     };
 
     // First-login users may only change their password
-    const allowed = ['/api/auth/change-password', '/api/auth/me', '/api/auth/logout'];
-    if (req.user.must_change_password && !allowed.includes(req.originalUrl.split('?')[0])) {
+    const allowed = [
+      "/api/auth/change-password",
+      "/api/auth/me",
+      "/api/auth/logout",
+    ];
+    if (
+      req.user.must_change_password &&
+      !allowed.includes(req.originalUrl.split("?")[0])
+    ) {
       return res.status(403).json({
-        code: 'MUST_CHANGE_PASSWORD',
-        error: 'You must change your password before continuing.',
+        code: "MUST_CHANGE_PASSWORD",
+        error: "You must change your password before continuing.",
       });
     }
 
     next();
   } catch (err) {
-    return res.status(401).json({ error: 'Invalid or expired token.' });
+    return res.status(401).json({ error: "Invalid or expired token." });
   }
 }
 
@@ -60,7 +72,7 @@ async function authenticateJWT(req, res, next) {
 function requireRole(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user || !allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({ error: 'Access Denied.' });
+      return res.status(403).json({ error: "Access Denied." });
     }
     next();
   };
