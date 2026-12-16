@@ -33,7 +33,7 @@ async function bulkAlumniImport(rows, adminUserId = null) {
             const check = validateUserRow(raw, validRoles, validDepartments, existingStudentIds, seenEmails);
 
             if(!check.valid){
-                 rejected.push({ row: rowNum, email: check.email, reason: check.reason });
+                rejected.push({ row: rowNum, email: check.email, reason: check.reason });
                 continue;
             }
 

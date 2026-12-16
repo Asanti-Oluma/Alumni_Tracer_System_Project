@@ -1,26 +1,15 @@
 const XLSX = require("xlsx");
 
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-const requiredCols = ["name", "email", "phone", "role_id","student_id","department_id","degree","graduation_year","address", "cgpa", "major_cgpa","exit_exam_score","profile_picture"];
 
-function parseAndValidateFile(buffer){
+function parseAndValidateFile(buffer, requiredCols){
     let rows;
-    // try{
-    //     const workbook = XLSX.read(buffer, { type: "buffer" });
-    //     const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-    //     rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-    // }catch{
-    //     const err = new Error("Unreadable Excel/CSV file.");
-    //     err.status = 400;
-    //     throw err;
-    // }
 
     try {
         const workbook = XLSX.read(buffer, { type: "buffer" });
         const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
         rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-    } catch(realerr) {
-        console.log(realerr)
+    } catch {
         const err = new Error("Unreadable Excel/CSV file.");
         err.status = 400;
         throw err;
