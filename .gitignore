@@ -13,3 +13,11 @@ node_modules/
 # Build files
 dist/
 build/
+# Alumni profile feature - local test files
+Backend/uploads/
+Backend/check-database.js
+Backend/scripts/create-test-alumni.js
+
+# Local Postman workspace settings
+.postman/
+postman/
