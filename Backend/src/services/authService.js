@@ -86,7 +86,10 @@ const authService = {
 
   async resetPassword(token, newPassword) {
     const user = await userRepository.findByResetTokenHash(sha256(token));
-    if (!user) throw httpError(400, 'Invalid or expired reset link');
+  if (!user) throw httpError(400, 'Invalid or already-used reset link');
+  if (new Date(user.reset_token_expires_at) < new Date()) {
+  throw httpError(400, 'Reset link has expired');
+  }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await userRepository.updatePassword(user.user_id, passwordHash);
@@ -103,6 +106,9 @@ const authService = {
 
     const isMatch = await bcrypt.compare(currentPassword, user.password_hash);
     if (!isMatch) throw httpError(400, 'Current password is incorrect.');
+    const isSame = await bcrypt.compare(newPassword, user.password_hash);
+    if (isSame) throw httpError(400, 'New password must be different from the current password.');
+
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await userRepository.updatePassword(userId, passwordHash);

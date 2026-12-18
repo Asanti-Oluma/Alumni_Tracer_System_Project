@@ -23,6 +23,10 @@ async function authenticateJWT(req, res, next) {
     if (!user) {
       return res.status(401).json({ error: 'Invalid session.' });
     }
+    if (user.password_changed_at &&
+    decoded.iat < Math.floor(new Date(user.password_changed_at).getTime() / 1000)) {
+  return res.status(401).json({ error: 'Session expired. Please log in again.' });
+}
     if (user.status !== 'ACTIVE') {
       return res.status(403).json({ error: 'Account is not active.' });
     }
