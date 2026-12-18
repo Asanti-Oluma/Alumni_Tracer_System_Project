@@ -21,3 +21,6 @@ Backend/scripts/create-test-alumni.js
 # Local Postman workspace settings
 .postman/
 postman/
+
+# Local test data for survey (shared test password)
+Backend/dev/
