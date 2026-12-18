@@ -54,6 +54,7 @@ app.use("/api/employment-records", employmentRecordRoutes);
 
 app.use("/api/alumni-profile", alumniProfileRoutes);
 
+app.use("/api/surveys", require("./routes/surveyRoutes"));
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "API route not found" });
 });
