@@ -1,6 +1,8 @@
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const pool = require("./config/db");
+const analyticsRoutes = require("./routes/analyticsRoutes.js");
 
 const app = express();
 
@@ -58,6 +60,8 @@ app.use("/api/alumni-profile", alumniProfileRoutes);
 app.use("/api/survey-responses", surveyResponseRoutes);
 
 app.use("/api/surveys", require("./routes/surveyRoutes"));
+app.use("/api/analytics", analyticsRoutes);
+
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "API route not found" });
 });
