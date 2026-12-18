@@ -1,0 +1,130 @@
+const pool = require('../config/db');
+
+const analyticsRepository = {
+  async getAlumniOverview(departmentId) {
+    const result = await pool.query(
+      "SELECT COUNT(*)::int AS total_alumni, " +
+      "COUNT(*) FILTER (WHERE graduation_year = EXTRACT(YEAR FROM CURRENT_DATE))::int AS graduating_this_year " +
+      "FROM alumni WHERE department_id = $1",
+      [departmentId]
+    );
+
+    return result.rows[0];
+  },
+
+  async getEmploymentDistribution(departmentId) {
+    const result = await pool.query(
+      "WITH latest_employment AS (" +
+      "SELECT DISTINCT ON (alumni_id) alumni_id, status " +
+      "FROM employment_records " +
+      "ORDER BY alumni_id, recorded_at DESC, record_id DESC) " +
+      "SELECT COALESCE(le.status, 'not recorded') AS status, " +
+      "COUNT(*)::int AS total " +
+      "FROM alumni a " +
+      "LEFT JOIN latest_employment le ON le.alumni_id = a.alumni_id " +
+      "WHERE a.department_id = $1 " +
+      "GROUP BY COALESCE(le.status, 'not recorded') " +
+      "ORDER BY status",
+      [departmentId]
+    );
+
+    return result.rows;
+  },
+
+  async getUniversityOverview() {
+    const result = await pool.query(
+      "SELECT COUNT(*)::int AS total_alumni, " +
+      "COUNT(*) FILTER (WHERE graduation_year = EXTRACT(YEAR FROM CURRENT_DATE))::int AS graduating_this_year " +
+      "FROM alumni"
+    );
+
+    return result.rows[0];
+  },
+
+  async getGraduationYearDistribution(departmentId) {
+    const result = await pool.query(
+      "SELECT graduation_year, COUNT(*)::int AS total " +
+      "FROM alumni " +
+      "WHERE department_id = $1 " +
+      "GROUP BY graduation_year " +
+      "ORDER BY graduation_year",
+      [departmentId]
+    );
+
+    return result.rows;
+  },
+
+  async getUniversityEmploymentDistribution() {
+    const result = await pool.query(
+      "WITH latest_employment AS (" +
+      "SELECT DISTINCT ON (alumni_id) alumni_id, status " +
+      "FROM employment_records " +
+      "ORDER BY alumni_id, recorded_at DESC, record_id DESC) " +
+      "SELECT COALESCE(le.status, 'not recorded') AS status, " +
+      "COUNT(*)::int AS total " +
+      "FROM alumni a " +
+      "LEFT JOIN latest_employment le ON le.alumni_id = a.alumni_id " +
+      "GROUP BY COALESCE(le.status, 'not recorded') " +
+      "ORDER BY status"
+    );
+
+    return result.rows;
+  },
+
+  async getUniversityGraduationYearDistribution() {
+    const result = await pool.query(
+      "SELECT graduation_year, COUNT(*)::int AS total " +
+      "FROM alumni " +
+      "GROUP BY graduation_year " +
+      "ORDER BY graduation_year"
+    );
+
+    return result.rows;
+  },
+
+  async getDepartmentComparisons() {
+    const result = await pool.query(
+      "SELECT d.department_id, d.department_name, " +
+      "COUNT(a.alumni_id)::int AS total_alumni " +
+      "FROM departments d " +
+      "LEFT JOIN alumni a ON a.department_id = d.department_id " +
+      "GROUP BY d.department_id, d.department_name " +
+      "ORDER BY total_alumni DESC"
+    );
+
+    return result.rows;
+  },
+
+    async getDepartmentSurveyParticipation(departmentId) {
+        const result = await pool.query(
+            "SELECT " +
+            "s.survey_id, " +
+            "s.title, " +
+            "COUNT(DISTINCT a.alumni_id)::int AS eligible_alumni, " +
+            "COUNT(DISTINCT sr.alumni_id)::int AS responses, " +
+            "CASE " +
+            "WHEN COUNT(DISTINCT a.alumni_id) = 0 THEN 0 " +
+            "ELSE ROUND(" +
+            "COUNT(DISTINCT sr.alumni_id)::numeric * 100 / " +
+            "COUNT(DISTINCT a.alumni_id), " +
+            "2 " +
+            ") " +
+            "END AS participation_rate " +
+            "FROM surveys s " +
+            "JOIN survey_targets st ON st.survey_id = s.survey_id " +
+            "LEFT JOIN alumni a " +
+            "ON a.department_id = st.department_id " +
+            "AND a.graduation_year = st.graduation_year " +
+            "LEFT JOIN survey_responses sr " +
+            "ON sr.survey_id = s.survey_id " +
+            "AND sr.alumni_id = a.alumni_id " +
+            "WHERE st.department_id = $1 " +
+            "GROUP BY s.survey_id, s.title " +
+            "ORDER BY s.survey_id",
+            [departmentId]
+        );
+        return result.rows;
+}
+};
+
+module.exports = { analyticsRepository };
