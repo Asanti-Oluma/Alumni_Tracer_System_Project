@@ -39,8 +39,8 @@ CREATE TABLE users (
     locked_until TIMESTAMPTZ,
     must_change_password   BOOLEAN NOT NULL DEFAULT FALSE,
     reset_token_hash       VARCHAR(255),
-    ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ
     reset_token_expires_at TIMESTAMPTZ,
+    password_changed_at  TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 
     -- Foreign key relationship
