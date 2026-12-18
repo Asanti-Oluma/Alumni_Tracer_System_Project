@@ -45,6 +45,7 @@ const userRepository = {
       `SELECT u.user_id, u.name, u.email, u.phone, u.status, u.must_change_password,
               r.role_name,
               a.admin_id,
+              u.password_changed_at,
               al.alumni_id, al.student_id, al.department_id AS alumni_department_id,
               dh.head_id, dh.department_id AS head_department_id
        FROM users u
@@ -93,7 +94,8 @@ const userRepository = {
       `SELECT u.*, r.role_name
        FROM users u
        JOIN roles r ON r.role_id = u.role_id
-       WHERE u.reset_token_hash = $1 AND u.reset_token_expires_at > NOW()
+       WHERE u.reset_token_hash = $1 
+       AND u.status = 'ACTIVE'
        LIMIT 1`,
       [tokenHash]
     );
@@ -108,6 +110,7 @@ const userRepository = {
            reset_token_hash = NULL,
            reset_token_expires_at = NULL,
            failed_attempts = 0,
+           password_changed_at = NOW(),
            locked_until = NULL
        WHERE user_id = $1`,
       [userId, passwordHash]
