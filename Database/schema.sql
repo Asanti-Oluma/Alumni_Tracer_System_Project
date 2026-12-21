@@ -37,7 +37,7 @@ CREATE TABLE users (
     failed_attempts INTEGER NOT NULL DEFAULT 0,
 
     locked_until TIMESTAMPTZ,
-    must_change_password   BOOLEAN NOT NULL DEFAULT FALSE,
+    must_change_password   BOOLEAN NOT NULL DEFAULT TRUE,
     reset_token_hash       VARCHAR(255),
     reset_token_expires_at TIMESTAMPTZ,
     password_changed_at  TIMESTAMPTZ,

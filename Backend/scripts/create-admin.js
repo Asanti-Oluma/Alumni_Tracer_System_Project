@@ -19,8 +19,8 @@ async function main() {
 
   const hash = await bcrypt.hash(password, 10);
   const user = await pool.query(
-    `INSERT INTO users (name, email, password_hash, role_id) VALUES ($1, $2, $3, $4) RETURNING user_id`,
-    [name, email, hash, role.rows[0].role_id]
+    `INSERT INTO users (name, email, password_hash, role_id, must_change_password) VALUES ($1, $2, $3, $4, $5) RETURNING user_id`,
+    [name, email, hash, role.rows[0].role_id, false]
   );
   await pool.query(`INSERT INTO admin (user_id) VALUES ($1)`, [user.rows[0].user_id]);
 
