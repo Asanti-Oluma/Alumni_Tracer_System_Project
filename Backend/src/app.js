@@ -14,6 +14,8 @@ const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
 const employmentRecordRoutes = require("./routes/employmentRecordRoutes");
 const alumniProfileRoutes = require("./routes/alumniProfileRoutes");
 const surveyResponseRoutes = require("./routes/surveyResponseRoutes");
+const importUserRoutes = require("./routes/importUsers");
+const importDepartmentHeadRoutes = require("./routes/importdepartmentheads");
 
 app.use(
   cors({
@@ -61,6 +63,9 @@ app.use("/api/survey-responses", surveyResponseRoutes);
 
 app.use("/api/surveys", require("./routes/surveyRoutes"));
 app.use("/api/analytics", analyticsRoutes);
+
+app.use("/api/admin/alumni", importUserRoutes);
+app.use("/api/admin/heads", importDepartmentHeadRoutes);
 
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "API route not found" });
