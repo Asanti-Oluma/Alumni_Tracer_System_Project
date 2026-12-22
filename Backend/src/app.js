@@ -62,6 +62,7 @@ app.use("/api/alumni-profile", alumniProfileRoutes);
 app.use("/api/survey-responses", surveyResponseRoutes);
 
 app.use("/api/surveys", require("./routes/surveyRoutes"));
+app.use("/api/my-surveys", require("./routes/responseRoutes"));
 app.use("/api/analytics", analyticsRoutes);
 
 app.use("/api/admin/alumni", importUserRoutes);
