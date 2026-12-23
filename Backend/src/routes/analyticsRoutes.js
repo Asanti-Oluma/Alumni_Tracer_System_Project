@@ -18,4 +18,18 @@ router.get(
   analyticsController.getAdminDashboard
 );
 
+router.get(
+  '/department/export',
+  authenticateJWT,
+  requireRole('DEPARTMENT_HEAD'),
+  analyticsController.exportDepartmentDashboard
+);
+
+router.get(
+  '/admin/export',
+  authenticateJWT,
+  requireRole('ADMIN'),
+  analyticsController.exportAdminDashboard
+);
+
 module.exports = router;
