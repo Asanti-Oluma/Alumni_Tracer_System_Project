@@ -30,6 +30,31 @@ const analyticsRepository = {
 
     return result.rows;
   },
+  async getDepartmentEmploymentRateByGraduationYear(departmentId) {
+    const result = await pool.query(
+      "WITH latest_employment AS (" +
+      "SELECT DISTINCT ON (alumni_id) alumni_id, status " +
+      "FROM employment_records " +
+      "ORDER BY alumni_id, recorded_at DESC, record_id DESC) " +
+      "SELECT a.graduation_year, " +
+      "COUNT(*) FILTER (WHERE le.status IN ('employed', 'self-employed'))::int AS employed_alumni, " +
+      "COUNT(*) FILTER (WHERE le.status = 'unemployed')::int AS unemployed_alumni, " +
+      "COUNT(*) FILTER (WHERE le.status = 'further study')::int AS further_study_alumni, " +
+      "COUNT(*) FILTER (WHERE le.status IN ('employed', 'self-employed', 'unemployed'))::int AS eligible_alumni, " +
+      "ROUND(" +
+      "COUNT(*) FILTER (WHERE le.status IN ('employed', 'self-employed'))::numeric * 100 / " +
+      "NULLIF(COUNT(*) FILTER (WHERE le.status IN ('employed', 'self-employed', 'unemployed')), 0), " +
+      "2) AS employment_rate " +
+      "FROM alumni a " +
+      "JOIN latest_employment le ON le.alumni_id = a.alumni_id " +
+      "WHERE a.department_id = $1 " +
+      "GROUP BY a.graduation_year " +
+      "ORDER BY a.graduation_year",
+      [departmentId]
+    );
+
+    return result.rows;
+  },
 
   async getUniversityOverview() {
     const result = await pool.query(

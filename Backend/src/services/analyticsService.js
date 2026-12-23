@@ -7,24 +7,27 @@ const analyticsService = {
       error.statusCode = 403;
       throw error;
     }
-
+    
     const [
       overview,
       employment,
       graduationYears,
-      surveyParticipation
+      surveyParticipation,
+      employmentRateByGraduationYear
     ] = await Promise.all([
       analyticsRepository.getAlumniOverview(departmentId),
       analyticsRepository.getEmploymentDistribution(departmentId),
       analyticsRepository.getGraduationYearDistribution(departmentId),
-      analyticsRepository.getDepartmentSurveyParticipation(departmentId)
+      analyticsRepository.getDepartmentSurveyParticipation(departmentId),
+      analyticsRepository.getDepartmentEmploymentRateByGraduationYear(departmentId)
     ]);
-
+    
     return {
       overview,
       employment,
       graduationYears,
-      surveyParticipation
+      surveyParticipation,
+      employmentRateByGraduationYear
     };
   },
 
