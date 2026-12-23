@@ -56,6 +56,30 @@ const analyticsRepository = {
     return result.rows;
   },
 
+  async getAverageTimeToEmployment(departmentId = null, graduationYear = null) {
+    const result = await pool.query(
+      "WITH latest_employment AS (" +
+      "SELECT DISTINCT ON (alumni_id) " +
+      "alumni_id, status, months_to_find_job " +
+      "FROM employment_records " +
+      "ORDER BY alumni_id, recorded_at DESC, record_id DESC) " +
+      "SELECT a.department_id, a.graduation_year, " +
+      "ROUND(AVG(le.months_to_find_job), 2) AS average_months, " +
+      "COUNT(*)::int AS alumni_count " +
+      "FROM alumni a " +
+      "JOIN latest_employment le ON le.alumni_id = a.alumni_id " +
+      "WHERE le.status IN ('employed', 'self-employed') " +
+      "AND le.months_to_find_job IS NOT NULL " +
+      "AND ($1::int IS NULL OR a.department_id = $1) " +
+      "AND ($2::int IS NULL OR a.graduation_year = $2) " +
+      "GROUP BY a.department_id, a.graduation_year " +
+      "ORDER BY a.department_id, a.graduation_year",
+      [departmentId, graduationYear]
+    );
+
+    return result.rows;
+  },
+
   async getUniversityOverview() {
     const result = await pool.query(
       "SELECT COUNT(*)::int AS total_alumni, " +

@@ -4,9 +4,25 @@ const analyticsController = {
   async getDepartmentDashboard(req, res, next) {
     try {
       const departmentId = req.user.department_id;
+      const graduationYear = req.query.graduation_year
+        ? Number(req.query.graduation_year)
+        : null;
+
+      if (
+        graduationYear !== null &&
+        (!Number.isInteger(graduationYear) || graduationYear <= 0)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid graduation year.'
+        });
+      }
 
       const dashboard =
-        await analyticsService.getDepartmentDashboard(departmentId);
+        await analyticsService.getDepartmentDashboard(
+          departmentId,
+          graduationYear
+        );
 
       return res.status(200).json({
         success: true,
@@ -17,19 +33,50 @@ const analyticsController = {
     }
   },
 
+  async getAdminDashboard(req, res, next) {
+    try {
+      const departmentId = req.query.department_id
+        ? Number(req.query.department_id)
+        : null;
 
-    async getAdminDashboard(req, res, next) {
-      try {
-        const dashboard = await analyticsService.getAdminDashboard();
+      const graduationYear = req.query.graduation_year
+        ? Number(req.query.graduation_year)
+        : null;
 
-        return res.status(200).json({
-          success: true,
-          data: dashboard
+      if (
+        departmentId !== null &&
+        (!Number.isInteger(departmentId) || departmentId <= 0)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid department ID.'
         });
-      } catch (error) {
-        next(error);
       }
+
+      if (
+        graduationYear !== null &&
+        (!Number.isInteger(graduationYear) || graduationYear <= 0)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid graduation year.'
+        });
+      }
+
+      const dashboard =
+        await analyticsService.getAdminDashboard(
+          departmentId,
+          graduationYear
+        );
+
+      return res.status(200).json({
+        success: true,
+        data: dashboard
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 };
 
 module.exports = { analyticsController };

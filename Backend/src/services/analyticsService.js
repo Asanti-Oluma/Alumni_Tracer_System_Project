@@ -1,56 +1,62 @@
 const { analyticsRepository } = require('../repositories/analyticsRepository');
 
 const analyticsService = {
-  async getDepartmentDashboard(departmentId) {
+  async getDepartmentDashboard(departmentId, graduationYear = null) {
     if (!departmentId) {
       const error = new Error('Department access is not configured.');
       error.statusCode = 403;
       throw error;
     }
-    
+
     const [
       overview,
       employment,
       graduationYears,
       surveyParticipation,
-      employmentRateByGraduationYear
+      employmentRateByGraduationYear,
+      averageTimeToEmployment
     ] = await Promise.all([
       analyticsRepository.getAlumniOverview(departmentId),
       analyticsRepository.getEmploymentDistribution(departmentId),
       analyticsRepository.getGraduationYearDistribution(departmentId),
       analyticsRepository.getDepartmentSurveyParticipation(departmentId),
-      analyticsRepository.getDepartmentEmploymentRateByGraduationYear(departmentId)
+      analyticsRepository.getDepartmentEmploymentRateByGraduationYear(departmentId),
+      analyticsRepository.getAverageTimeToEmployment(departmentId, graduationYear)
     ]);
-    
+
     return {
       overview,
       employment,
       graduationYears,
       surveyParticipation,
-      employmentRateByGraduationYear
+      employmentRateByGraduationYear,
+      averageTimeToEmployment
     };
   },
 
-  async getAdminDashboard() {
-    const [
-      overview,
-      employment,
-      graduationYears,
-      departmentComparisons
-    ] = await Promise.all([
-      analyticsRepository.getUniversityOverview(),
-      analyticsRepository.getUniversityEmploymentDistribution(),
-      analyticsRepository.getUniversityGraduationYearDistribution(),
-      analyticsRepository.getDepartmentComparisons()
-    ]);
+  async getAdminDashboard(departmentId = null, graduationYear = null) {
+  const [
+    overview,
+    employment,
+    graduationYears,
+    departmentComparisons,
+    averageTimeToEmployment
+  ] = await Promise.all([
+    analyticsRepository.getUniversityOverview(),
+    analyticsRepository.getUniversityEmploymentDistribution(),
+    analyticsRepository.getUniversityGraduationYearDistribution(),
+    analyticsRepository.getDepartmentComparisons(),
+    analyticsRepository.getAverageTimeToEmployment(departmentId, graduationYear)
+  ]);
 
-    return {
-      overview,
-      employment,
-      graduationYears,
-      departmentComparisons
-    };
-  }
+  return {
+    overview,
+    employment,
+    graduationYears,
+    departmentComparisons,
+    averageTimeToEmployment
+  };
+}
 };
 
 module.exports = { analyticsService };
