@@ -79,6 +79,29 @@ const analyticsRepository = {
 
     return result.rows;
   },
+  async getCommonEmploymentSectors(departmentId = null, graduationYear = null) {
+  const result = await pool.query(
+    "WITH latest_employment AS (" +
+    "SELECT DISTINCT ON (alumni_id) " +
+    "alumni_id, status, sector " +
+    "FROM employment_records " +
+    "ORDER BY alumni_id, recorded_at DESC, record_id DESC) " +
+    "SELECT a.department_id, a.graduation_year, " +
+    "le.sector, COUNT(*)::int AS total_alumni " +
+    "FROM alumni a " +
+    "JOIN latest_employment le ON le.alumni_id = a.alumni_id " +
+    "WHERE le.status IN ('employed', 'self-employed') " +
+    "AND le.sector IS NOT NULL " +
+    "AND TRIM(le.sector) <> '' " +
+    "AND ($1::int IS NULL OR a.department_id = $1) " +
+    "AND ($2::int IS NULL OR a.graduation_year = $2) " +
+    "GROUP BY a.department_id, a.graduation_year, le.sector " +
+    "ORDER BY a.department_id, a.graduation_year, total_alumni DESC",
+    [departmentId, graduationYear]
+  );
+
+  return result.rows;
+},
 
   async getUniversityOverview() {
     const result = await pool.query(

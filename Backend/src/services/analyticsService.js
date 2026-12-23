@@ -14,14 +14,16 @@ const analyticsService = {
       graduationYears,
       surveyParticipation,
       employmentRateByGraduationYear,
-      averageTimeToEmployment
+      averageTimeToEmployment,
+      commonEmploymentSectors
     ] = await Promise.all([
       analyticsRepository.getAlumniOverview(departmentId),
       analyticsRepository.getEmploymentDistribution(departmentId),
       analyticsRepository.getGraduationYearDistribution(departmentId),
       analyticsRepository.getDepartmentSurveyParticipation(departmentId),
       analyticsRepository.getDepartmentEmploymentRateByGraduationYear(departmentId),
-      analyticsRepository.getAverageTimeToEmployment(departmentId, graduationYear)
+      analyticsRepository.getAverageTimeToEmployment(departmentId, graduationYear),
+      analyticsRepository.getCommonEmploymentSectors(departmentId, graduationYear)
     ]);
 
     return {
@@ -30,7 +32,8 @@ const analyticsService = {
       graduationYears,
       surveyParticipation,
       employmentRateByGraduationYear,
-      averageTimeToEmployment
+      averageTimeToEmployment,
+      commonEmploymentSectors
     };
   },
 
@@ -40,13 +43,15 @@ const analyticsService = {
     employment,
     graduationYears,
     departmentComparisons,
-    averageTimeToEmployment
+    averageTimeToEmployment,
+    commonEmploymentSectors
   ] = await Promise.all([
     analyticsRepository.getUniversityOverview(),
     analyticsRepository.getUniversityEmploymentDistribution(),
     analyticsRepository.getUniversityGraduationYearDistribution(),
     analyticsRepository.getDepartmentComparisons(),
-    analyticsRepository.getAverageTimeToEmployment(departmentId, graduationYear)
+    analyticsRepository.getAverageTimeToEmployment(departmentId, graduationYear),
+    analyticsRepository.getCommonEmploymentSectors(departmentId, graduationYear)
   ]);
 
   return {
@@ -54,7 +59,8 @@ const analyticsService = {
     employment,
     graduationYears,
     departmentComparisons,
-    averageTimeToEmployment
+    averageTimeToEmployment,
+    commonEmploymentSectors
   };
 }
 };
