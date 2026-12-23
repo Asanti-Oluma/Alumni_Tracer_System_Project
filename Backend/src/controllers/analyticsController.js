@@ -7,7 +7,6 @@ const analyticsController = {
       const graduationYear = req.query.graduation_year
         ? Number(req.query.graduation_year)
         : null;
-
       if (
         graduationYear !== null &&
         (!Number.isInteger(graduationYear) || graduationYear <= 0)
@@ -43,6 +42,10 @@ const analyticsController = {
         ? Number(req.query.graduation_year)
         : null;
 
+      const faculty = req.query.faculty
+        ? req.query.faculty.trim()
+        : null;
+
       if (
         departmentId !== null &&
         (!Number.isInteger(departmentId) || departmentId <= 0)
@@ -63,10 +66,20 @@ const analyticsController = {
         });
       }
 
+      if (
+        faculty !== null && faculty.length === 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid faculty.'
+        });
+      }
+
       const dashboard =
         await analyticsService.getAdminDashboard(
           departmentId,
-          graduationYear
+          graduationYear,
+          faculty
         );
 
       return res.status(200).json({

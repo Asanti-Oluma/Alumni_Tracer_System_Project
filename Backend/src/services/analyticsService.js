@@ -15,15 +15,17 @@ const analyticsService = {
       surveyParticipation,
       employmentRateByGraduationYear,
       averageTimeToEmployment,
-      commonEmploymentSectors
+      commonEmploymentSectors,
+      educationRelevanceRatings
     ] = await Promise.all([
-      analyticsRepository.getAlumniOverview(departmentId),
-      analyticsRepository.getEmploymentDistribution(departmentId),
-      analyticsRepository.getGraduationYearDistribution(departmentId),
-      analyticsRepository.getDepartmentSurveyParticipation(departmentId),
-      analyticsRepository.getDepartmentEmploymentRateByGraduationYear(departmentId),
+      analyticsRepository.getAlumniOverview(departmentId, graduationYear),
+      analyticsRepository.getEmploymentDistribution(departmentId, graduationYear),
+      analyticsRepository.getGraduationYearDistribution(departmentId, graduationYear),
+      analyticsRepository.getDepartmentSurveyParticipation(departmentId, graduationYear),
+      analyticsRepository.getDepartmentEmploymentRateByGraduationYear(departmentId, graduationYear),
       analyticsRepository.getAverageTimeToEmployment(departmentId, graduationYear),
-      analyticsRepository.getCommonEmploymentSectors(departmentId, graduationYear)
+      analyticsRepository.getCommonEmploymentSectors(departmentId, graduationYear),
+      analyticsRepository.getEducationRelevanceRatings(departmentId, graduationYear)
     ]);
 
     return {
@@ -33,25 +35,30 @@ const analyticsService = {
       surveyParticipation,
       employmentRateByGraduationYear,
       averageTimeToEmployment,
-      commonEmploymentSectors
+      commonEmploymentSectors,
+      educationRelevanceRatings
     };
   },
 
-  async getAdminDashboard(departmentId = null, graduationYear = null) {
+  async getAdminDashboard(departmentId = null, graduationYear = null, faculty = null ) {
   const [
     overview,
     employment,
     graduationYears,
     departmentComparisons,
+    employmentRateByDepartmentAndGraduationYear,
     averageTimeToEmployment,
-    commonEmploymentSectors
+    commonEmploymentSectors,
+    educationRelevanceRatings
   ] = await Promise.all([
-    analyticsRepository.getUniversityOverview(),
-    analyticsRepository.getUniversityEmploymentDistribution(),
-    analyticsRepository.getUniversityGraduationYearDistribution(),
-    analyticsRepository.getDepartmentComparisons(),
-    analyticsRepository.getAverageTimeToEmployment(departmentId, graduationYear),
-    analyticsRepository.getCommonEmploymentSectors(departmentId, graduationYear)
+    analyticsRepository.getUniversityOverview(departmentId, graduationYear, faculty),
+    analyticsRepository.getUniversityEmploymentDistribution(departmentId, graduationYear, faculty),
+    analyticsRepository.getUniversityGraduationYearDistribution(departmentId, graduationYear, faculty),
+    analyticsRepository.getDepartmentComparisons(departmentId, graduationYear, faculty),
+    analyticsRepository.getUniversityEmploymentRateByDepartmentAndGraduationYear(departmentId, graduationYear, faculty),
+    analyticsRepository.getAverageTimeToEmployment(departmentId, graduationYear, faculty),
+    analyticsRepository.getCommonEmploymentSectors(departmentId, graduationYear, faculty),
+    analyticsRepository.getEducationRelevanceRatings(departmentId, graduationYear, faculty)
   ]);
 
   return {
@@ -59,8 +66,10 @@ const analyticsService = {
     employment,
     graduationYears,
     departmentComparisons,
+    employmentRateByDepartmentAndGraduationYear,
     averageTimeToEmployment,
-    commonEmploymentSectors
+    commonEmploymentSectors,
+    educationRelevanceRatings
   };
 }
 };
