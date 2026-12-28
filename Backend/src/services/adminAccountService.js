@@ -1,0 +1,44 @@
+const adminAccountRepository = require("../repositories/adminAccountRepository");
+const { httpError } = require("../utils/httpError");
+
+async function searchAccounts(searchTerm = "", page = 1, limit = 10) {
+  const normalizedSearch = String(searchTerm).trim();
+
+  const parsedPage = Number(page);
+  const parsedLimit = Number(limit);
+
+  if (
+    !Number.isInteger(parsedPage) ||
+    parsedPage < 1 ||
+    !Number.isInteger(parsedLimit) ||
+    parsedLimit < 1 ||
+    parsedLimit > 100
+  ) {
+    throw httpError(400, "Invalid pagination parameters.");
+  }
+
+  const offset = (parsedPage - 1) * parsedLimit;
+
+  const [accounts, total] = await Promise.all([
+    adminAccountRepository.searchAccounts(
+      normalizedSearch,
+      parsedLimit,
+      offset
+    ),
+    adminAccountRepository.countAccounts(normalizedSearch),
+  ]);
+
+  return {
+    accounts,
+    pagination: {
+      page: parsedPage,
+      limit: parsedLimit,
+      total,
+      totalPages: Math.ceil(total / parsedLimit),
+    },
+  };
+}
+
+module.exports = {
+  searchAccounts,
+};
