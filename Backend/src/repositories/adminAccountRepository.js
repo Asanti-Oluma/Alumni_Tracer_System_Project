@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { httpError } = require("../utils/httpError");
 
 async function searchAccounts(searchTerm, limit, offset) {
   const result = await pool.query(
@@ -48,7 +49,113 @@ async function countAccounts(searchTerm) {
   return result.rows[0].total;
 }
 
+async function deactivateAccount(userId, adminUserId) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    await client.query(
+        "SELECT pg_advisory_xact_lock($1)",
+        [11001]
+    );
+
+    // Find and lock the target account.
+    const accountResult = await client.query(
+      `
+        SELECT
+          u.user_id,
+          u.status,
+          r.role_name
+        FROM users u
+        JOIN roles r ON r.role_id = u.role_id
+        WHERE u.user_id = $1
+        FOR UPDATE OF u
+      `,
+      [userId]
+    );
+
+    if (accountResult.rows.length === 0) {
+      throw httpError(404, "User not found.");
+    }
+
+    const account = accountResult.rows[0];
+
+    if (account.status === "DEACTIVATED") {
+      throw httpError(409, "Account is already deactivated.");
+    }
+
+    if (Number(userId) === Number(adminUserId)) {
+      throw httpError(400, "You cannot deactivate your own account.");
+    }
+
+    // Protect the last active Admin account.
+    if (account.role_name === "ADMIN") {
+      await client.query(
+        `
+          SELECT u.user_id
+          FROM users u
+          JOIN roles r ON r.role_id = u.role_id
+          WHERE r.role_name = 'ADMIN'
+            AND u.status = 'ACTIVE'
+          FOR UPDATE OF u
+        `
+      );
+
+      const activeAdmins = await client.query(
+        `
+          SELECT COUNT(*)::int AS total
+          FROM users u
+          JOIN roles r ON r.role_id = u.role_id
+          WHERE r.role_name = 'ADMIN'
+            AND u.status = 'ACTIVE'
+        `
+      );
+
+      if (activeAdmins.rows[0].total <= 1) {
+        throw httpError(400, "Cannot deactivate the last active Admin.");
+      }
+    }
+
+    await client.query(
+      `
+        UPDATE users
+        SET status = 'DEACTIVATED'
+        WHERE user_id = $1
+      `,
+      [userId]
+    );
+
+    // Record the acting Admin and affected account.
+    const auditResult = await client.query(
+      `
+        INSERT INTO audit_logs (user_id, action, target)
+        VALUES ($1, $2, $3)
+        RETURNING log_id, created_at
+      `,
+      [
+        adminUserId,
+        "DEACTIVATE_ACCOUNT",
+        `user_id=${userId}`,
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      user_id: Number(userId),
+      status: "DEACTIVATED",
+      audit: auditResult.rows[0],
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 module.exports = {
   searchAccounts,
   countAccounts,
+  deactivateAccount,
 };

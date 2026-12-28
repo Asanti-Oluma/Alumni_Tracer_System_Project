@@ -39,6 +39,26 @@ async function searchAccounts(searchTerm = "", page = 1, limit = 10) {
   };
 }
 
+async function deactivateAccount(userId, adminUserId) {
+  const parsedUserId = Number(userId);
+  const parsedAdminId = Number(adminUserId);
+
+  if (
+    !Number.isInteger(parsedUserId) ||
+    parsedUserId < 1 ||
+    !Number.isInteger(parsedAdminId) ||
+    parsedAdminId < 1
+  ) {
+    throw httpError(400, "Invalid account ID.");
+  }
+
+  return adminAccountRepository.deactivateAccount(
+    parsedUserId,
+    parsedAdminId
+  );
+}
+
 module.exports = {
   searchAccounts,
+  deactivateAccount,
 };

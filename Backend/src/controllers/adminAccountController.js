@@ -19,6 +19,23 @@ const adminAccountController = {
       next(error);
     }
   },
+
+  async deactivateAccount(req, res, next) {
+    try {
+      const result = await adminAccountService.deactivateAccount(
+        req.params.userId,
+        req.user.user_id
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "Account deactivated successfully.",
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
 };
 
 module.exports = { adminAccountController };
