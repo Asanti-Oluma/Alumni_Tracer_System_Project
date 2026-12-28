@@ -36,6 +36,23 @@ const adminAccountController = {
       next(error);
     }
   },
+
+  async reactivateAccount(req, res, next) {
+    try {
+      const result = await adminAccountService.reactivateAccount(
+        req.params.userId,
+        req.user.user_id
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "Account reactivated successfully.",
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
 };
 
 module.exports = { adminAccountController };

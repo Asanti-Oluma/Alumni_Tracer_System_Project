@@ -154,8 +154,80 @@ async function deactivateAccount(userId, adminUserId) {
   }
 }
 
+async function reactivateAccount(userId, adminUserId) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Serialize account status changes.
+    await client.query(
+      "SELECT pg_advisory_xact_lock($1)",
+      [11001]
+    );
+
+    // Find and lock the target account.
+    const accountResult = await client.query(
+      `
+        SELECT user_id, status
+        FROM users
+        WHERE user_id = $1
+        FOR UPDATE
+      `,
+      [userId]
+    );
+
+    if (accountResult.rows.length === 0) {
+      throw httpError(404, "User not found.");
+    }
+
+    const account = accountResult.rows[0];
+
+    if (account.status === "ACTIVE") {
+      throw httpError(409, "Account is already active.");
+    }
+
+    await client.query(
+      `
+        UPDATE users
+        SET status = 'ACTIVE'
+        WHERE user_id = $1
+      `,
+      [userId]
+    );
+
+    // Record the acting Admin and affected account.
+    const auditResult = await client.query(
+      `
+        INSERT INTO audit_logs (user_id, action, target)
+        VALUES ($1, $2, $3)
+        RETURNING log_id, created_at
+      `,
+      [
+        adminUserId,
+        "REACTIVATE_ACCOUNT",
+        `user_id=${userId}`,
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      user_id: Number(userId),
+      status: "ACTIVE",
+      audit: auditResult.rows[0],
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 module.exports = {
   searchAccounts,
   countAccounts,
   deactivateAccount,
+  reactivateAccount,
 };

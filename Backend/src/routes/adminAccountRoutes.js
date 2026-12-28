@@ -18,4 +18,11 @@ router.patch(
   adminAccountController.deactivateAccount
 );
 
+router.patch(
+  "/:userId/reactivate",
+  authenticateJWT,
+  requireRole("ADMIN"),
+  adminAccountController.reactivateAccount
+);
+
 module.exports = router;
