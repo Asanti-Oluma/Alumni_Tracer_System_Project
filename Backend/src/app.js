@@ -68,6 +68,8 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/admin/alumni", importUserRoutes);
 app.use("/api/admin/heads", importDepartmentHeadRoutes);
 
+app.use("/api/admin/accounts", require("./routes/adminAccountRoutes"));
+
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "API route not found" });
 });
