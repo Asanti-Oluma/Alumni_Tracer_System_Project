@@ -77,8 +77,37 @@ async function reactivateAccount(userId, adminUserId) {
   );
 }
 
+async function updateAcademicRecord(userId, adminUserId, academicData) {
+  const parsedUserId = Number(userId);
+  const parsedAdminId = Number(adminUserId);
+
+  if (
+    !Number.isInteger(parsedUserId) ||
+    parsedUserId < 1 ||
+    !Number.isInteger(parsedAdminId) ||
+    parsedAdminId < 1
+  ) {
+    throw httpError(400, "Invalid account ID.");
+  }
+
+  if (
+    !academicData ||
+    typeof academicData !== "object" ||
+    Array.isArray(academicData)
+  ) {
+    throw httpError(400, "Invalid academic record data.");
+  }
+
+  return adminAccountRepository.updateAcademicRecord(
+    parsedUserId,
+    parsedAdminId,
+    academicData
+  );
+}
+
 module.exports = {
   searchAccounts,
   deactivateAccount,
   reactivateAccount,
+  updateAcademicRecord,
 };

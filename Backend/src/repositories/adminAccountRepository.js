@@ -225,9 +225,124 @@ async function reactivateAccount(userId, adminUserId) {
   }
 }
 
+async function updateAcademicRecord(userId, adminUserId, academicData) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const accountResult = await client.query(
+      `
+        SELECT
+          u.user_id,
+          r.role_name,
+          a.alumni_id
+        FROM users u
+        JOIN roles r ON r.role_id = u.role_id
+        LEFT JOIN alumni a ON a.user_id = u.user_id
+        WHERE u.user_id = $1
+        FOR UPDATE OF u
+      `,
+      [userId]
+    );
+
+    if (accountResult.rows.length === 0) {
+      throw httpError(404, "User not found.");
+    }
+
+    const account = accountResult.rows[0];
+
+    if (account.role_name !== "ALUMNI" || !account.alumni_id) {
+      throw httpError(400, "Academic records can only be updated for Alumni accounts.");
+    }
+
+    const allowedFields = ["cgpa", "major_cgpa", "exit_exam_score"];
+    const fields = Object.keys(academicData);
+
+    if (fields.length === 0 || fields.some((field) => !allowedFields.includes(field))) {
+      throw httpError(400, "Provide at least one valid academic field.");
+    }
+
+    const ranges = {
+      cgpa: [0, 4],
+      major_cgpa: [0, 4],
+      exit_exam_score: [0, 100],
+    };
+
+    for (const field of fields) {
+      const value = academicData[field];
+
+      if (value === null) {
+        continue;
+      }
+
+      if (
+        typeof value !== "number" ||
+        !Number.isFinite(value) ||
+        value < ranges[field][0] ||
+        value > ranges[field][1]
+      ) {
+        throw httpError(400, `Invalid value for ${field}.`);
+      }
+    }
+
+    const updateResult = await client.query(
+      `
+        UPDATE alumni
+        SET
+          cgpa = CASE WHEN $1 THEN $2 ELSE cgpa END,
+          major_cgpa = CASE WHEN $3 THEN $4 ELSE major_cgpa END,
+          exit_exam_score = CASE WHEN $5 THEN $6 ELSE exit_exam_score END
+        WHERE user_id = $7
+        RETURNING
+          user_id,
+          cgpa,
+          major_cgpa,
+          exit_exam_score,
+          exit_exam_status
+      `,
+      [
+        Object.hasOwn(academicData, "cgpa"),
+        academicData.cgpa ?? null,
+        Object.hasOwn(academicData, "major_cgpa"),
+        academicData.major_cgpa ?? null,
+        Object.hasOwn(academicData, "exit_exam_score"),
+        academicData.exit_exam_score ?? null,
+        userId,
+      ]
+    );
+
+    const auditResult = await client.query(
+      `
+        INSERT INTO audit_logs (user_id, action, target)
+        VALUES ($1, $2, $3)
+        RETURNING log_id, created_at
+      `,
+      [
+        adminUserId,
+        "UPDATE_ALUMNI_ACADEMIC_RECORD",
+        `user_id=${userId}`,
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      ...updateResult.rows[0],
+      audit: auditResult.rows[0],
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 module.exports = {
   searchAccounts,
   countAccounts,
   deactivateAccount,
   reactivateAccount,
+  updateAcademicRecord
 };

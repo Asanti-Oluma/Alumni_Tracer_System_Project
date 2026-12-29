@@ -25,4 +25,11 @@ router.patch(
   adminAccountController.reactivateAccount
 );
 
+router.patch(
+  "/:userId/academic-record",
+  authenticateJWT,
+  requireRole("ADMIN"),
+  adminAccountController.updateAcademicRecord
+);
+
 module.exports = router;
