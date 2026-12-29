@@ -18,6 +18,13 @@ router.patch(
   adminAccountController.deactivateAccount
 );
 
+router.post(
+  "/bulk-deactivate",
+  authenticateJWT,
+  requireRole("ADMIN"),
+  adminAccountController.bulkDeactivateAccounts
+);
+
 router.patch(
   "/:userId/reactivate",
   authenticateJWT,

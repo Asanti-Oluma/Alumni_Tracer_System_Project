@@ -88,6 +88,23 @@ const adminAccountController = {
     next(error);
   }
 },
+
+async bulkDeactivateAccounts(req, res, next) {
+    try {
+      const result = await adminAccountService.bulkDeactivateAccounts(
+        req.body.userIds,
+        req.user.user_id
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "Accounts deactivated successfully.",
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
 };
 
 module.exports = { adminAccountController };

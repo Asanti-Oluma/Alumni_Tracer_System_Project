@@ -154,6 +154,123 @@ async function deactivateAccount(userId, adminUserId) {
   }
 }
 
+async function bulkDeactivateAccounts(userIds, adminUserId) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Serialize account status changes.
+    await client.query(
+      "SELECT pg_advisory_xact_lock($1)",
+      [11001]
+    );
+
+    // Lock all selected accounts.
+    const accountResult = await client.query(
+      `
+        SELECT
+          u.user_id,
+          u.status,
+          r.role_name
+        FROM users u
+        JOIN roles r ON r.role_id = u.role_id
+        WHERE u.user_id = ANY($1::int[])
+        ORDER BY u.user_id
+        FOR UPDATE OF u
+      `,
+      [userIds]
+    );
+
+    if (accountResult.rows.length !== userIds.length) {
+      throw httpError(404, "One or more users were not found.");
+    }
+
+    if (accountResult.rows.some((account) =>
+      account.status === "DEACTIVATED"
+    )) {
+      throw httpError(409, "One or more accounts are already deactivated.");
+    }
+
+    if (userIds.includes(Number(adminUserId))) {
+      throw httpError(400, "You cannot deactivate your own account.");
+    }
+
+    // Protect the last active Admin.
+    const selectedAdminCount = accountResult.rows.filter(
+      (account) => account.role_name === "ADMIN"
+    ).length;
+
+    if (selectedAdminCount > 0) {
+      const activeAdminsResult = await client.query(
+        `
+          SELECT COUNT(*)::int AS total
+          FROM users u
+          JOIN roles r ON r.role_id = u.role_id
+          WHERE r.role_name = 'ADMIN'
+            AND u.status = 'ACTIVE'
+        `
+      );
+      await client.query(
+        `
+          SELECT u.user_id
+          FROM users u
+          JOIN roles r ON r.role_id = u.role_id
+          WHERE r.role_name = 'ADMIN'
+            AND u.status = 'ACTIVE'
+          FOR UPDATE OF u
+        `
+      );
+
+      if (
+        activeAdminsResult.rows[0].total - selectedAdminCount < 1
+      ) {
+        throw httpError(400, "Cannot deactivate the last active Admin.");
+      }
+    }
+
+    await client.query(
+      `
+        UPDATE users
+        SET status = 'DEACTIVATED'
+        WHERE user_id = ANY($1::int[])
+      `,
+      [userIds]
+    );
+
+    // Create one audit record for every affected account.
+    const auditResult = await client.query(
+      `
+        INSERT INTO audit_logs (user_id, action, target)
+        SELECT
+          $1,
+          'DEACTIVATE_ACCOUNT',
+          'user_id=' || selected_id::text
+        FROM unnest($2::int[]) AS ids(selected_id)
+        RETURNING log_id, target, created_at
+      `,
+      [adminUserId, userIds]
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      deactivated_count: userIds.length,
+      status: "DEACTIVATED",
+      accounts: accountResult.rows.map((account) => ({
+        user_id: account.user_id,
+        status: "DEACTIVATED",
+      })),
+      audits: auditResult.rows,
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function reactivateAccount(userId, adminUserId) {
   const client = await pool.connect();
 
@@ -455,4 +572,5 @@ module.exports = {
   updateAcademicRecord,
   initiatePasswordReset,
   invalidatePasswordReset,
+  bulkDeactivateAccounts,
 };

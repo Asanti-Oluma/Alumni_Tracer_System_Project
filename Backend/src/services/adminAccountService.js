@@ -63,6 +63,37 @@ async function deactivateAccount(userId, adminUserId) {
   );
 }
 
+async function bulkDeactivateAccounts(userIds, adminUserId) {
+  const parsedAdminId = Number(adminUserId);
+
+  if (!Number.isInteger(parsedAdminId) || parsedAdminId < 1) {
+    throw httpError(400, "Invalid Admin account ID.");
+  }
+
+  if (!Array.isArray(userIds) || userIds.length === 0) {
+    throw httpError(400, "Provide at least one account ID.");
+  }
+
+  const parsedUserIds = userIds.map(Number);
+
+  if (
+    parsedUserIds.some(
+      (id) => !Number.isInteger(id) || id < 1
+    )
+  ) {
+    throw httpError(400, "Invalid account ID in the batch.");
+  }
+
+  if (new Set(parsedUserIds).size !== parsedUserIds.length) {
+    throw httpError(400, "Duplicate account IDs are not allowed.");
+  }
+
+  return adminAccountRepository.bulkDeactivateAccounts(
+    parsedUserIds,
+    parsedAdminId
+  );
+}
+
 async function reactivateAccount(userId, adminUserId) {
   const parsedUserId = Number(userId);
   const parsedAdminId = Number(adminUserId);
@@ -184,4 +215,5 @@ module.exports = {
   reactivateAccount,
   updateAcademicRecord,
   resetAccountPassword,
+  bulkDeactivateAccounts,
 };
