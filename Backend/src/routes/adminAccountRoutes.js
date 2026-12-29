@@ -25,6 +25,13 @@ router.patch(
   adminAccountController.reactivateAccount
 );
 
+router.post(
+  "/:userId/reset-password",
+  authenticateJWT,
+  requireRole("ADMIN"),
+  adminAccountController.resetAccountPassword
+);
+
 router.patch(
   "/:userId/academic-record",
   authenticateJWT,

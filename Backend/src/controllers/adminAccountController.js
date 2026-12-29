@@ -71,6 +71,23 @@ const adminAccountController = {
       next(error);
     }
   },
+
+  async resetAccountPassword(req, res, next) {
+  try {
+    const result = await adminAccountService.resetAccountPassword(
+      req.params.userId,
+      req.user.user_id
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Password reset email sent successfully.",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+},
 };
 
 module.exports = { adminAccountController };

@@ -1,5 +1,10 @@
+const crypto = require("crypto");
 const adminAccountRepository = require("../repositories/adminAccountRepository");
+const { emailService } = require("./emailService");
 const { httpError } = require("../utils/httpError");
+
+const sha256 = (value) =>
+  crypto.createHash("sha256").update(value).digest("hex");
 
 async function searchAccounts(searchTerm = "", page = 1, limit = 10) {
   const normalizedSearch = String(searchTerm).trim();
@@ -105,9 +110,78 @@ async function updateAcademicRecord(userId, adminUserId, academicData) {
   );
 }
 
+async function resetAccountPassword(userId, adminUserId) {
+  const parsedUserId = Number(userId);
+  const parsedAdminId = Number(adminUserId);
+
+  if (
+    !Number.isInteger(parsedUserId) ||
+    parsedUserId < 1 ||
+    !Number.isInteger(parsedAdminId) ||
+    parsedAdminId < 1
+  ) {
+    throw httpError(400, "Invalid account ID.");
+  }
+
+  // Generate a secure random token.
+  const rawToken = crypto.randomBytes(24).toString("hex");
+
+  // Store an expiry time of one hour.
+  const expiresAt = new Date(
+    Date.now() + 60 * 60 * 1000
+  ).toISOString();
+
+  // Only the hash will be stored in the database.
+  const tokenHash = sha256(rawToken);
+
+  const account = await adminAccountRepository.initiatePasswordReset(
+    parsedUserId,
+    parsedAdminId,
+    tokenHash,
+    expiresAt
+  );
+
+  // Send the original token to the selected user's email.
+  // Attempt to send the password reset email.
+  try {
+    await emailService.sendPasswordResetEmail({
+      email: account.email,
+      name: account.name,
+      resetToken: rawToken,
+    });
+  } catch (emailError) {
+    // Invalidate the token if email delivery fails.
+    try {
+      await adminAccountRepository.invalidatePasswordReset(
+        parsedUserId,
+        tokenHash,
+        parsedAdminId
+      );
+    } catch (cleanupError) {
+      // Preserve the original email error.
+      console.error(
+        "Failed to invalidate password reset token:",
+        cleanupError
+      );
+    }
+
+    throw httpError(
+      502,
+      "Password reset email could not be sent. Please try again."
+    );
+  }
+
+  return {
+    user_id: account.user_id,
+    email: account.email,
+    audit: account.audit,
+  };
+}
+
 module.exports = {
   searchAccounts,
   deactivateAccount,
   reactivateAccount,
   updateAcademicRecord,
+  resetAccountPassword,
 };

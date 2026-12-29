@@ -339,10 +339,120 @@ async function updateAcademicRecord(userId, adminUserId, academicData) {
   }
 }
 
+async function initiatePasswordReset(userId, adminUserId, tokenHash, expiresAt) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const accountResult = await client.query(
+      `
+        SELECT user_id, name, email, status
+        FROM users
+        WHERE user_id = $1
+        FOR UPDATE
+      `,
+      [userId]
+    );
+
+    if (accountResult.rows.length === 0) {
+      throw httpError(404, "User not found.");
+    }
+
+    const account = accountResult.rows[0];
+
+    if (account.status !== "ACTIVE") {
+      throw httpError(400, "Cannot reset password for a deactivated account.");
+    }
+
+    await client.query(
+      `
+        UPDATE users
+        SET reset_token_hash = $1,
+            reset_token_expires_at = $2
+        WHERE user_id = $3
+      `,
+      [tokenHash, expiresAt, userId]
+    );
+
+    const auditResult = await client.query(
+      `
+        INSERT INTO audit_logs (user_id, action, target)
+        VALUES ($1, $2, $3)
+        RETURNING log_id, created_at
+      `,
+      [
+        adminUserId,
+        "ADMIN_PASSWORD_RESET_REQUESTED",
+        `user_id=${userId}`,
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      user_id: account.user_id,
+      name: account.name,
+      email: account.email,
+      audit: auditResult.rows[0],
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function invalidatePasswordReset(userId, tokenHash, adminUserId) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const result = await client.query(
+      `
+        UPDATE users
+        SET reset_token_hash = NULL,
+            reset_token_expires_at = NULL
+        WHERE user_id = $1
+          AND reset_token_hash = $2
+        RETURNING user_id
+      `,
+      [userId, tokenHash]
+    );
+
+    if (result.rows.length > 0) {
+      await client.query(
+        `
+          INSERT INTO audit_logs (user_id, action, target)
+          VALUES ($1, $2, $3)
+        `,
+        [
+          adminUserId,
+          "ADMIN_PASSWORD_RESET_EMAIL_FAILED",
+          `user_id=${userId}`,
+        ]
+      );
+    }
+
+    await client.query("COMMIT");
+
+    return result.rows.length > 0;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 module.exports = {
   searchAccounts,
   countAccounts,
   deactivateAccount,
   reactivateAccount,
-  updateAcademicRecord
+  updateAcademicRecord,
+  initiatePasswordReset,
+  invalidatePasswordReset,
 };
