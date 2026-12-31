@@ -1,4 +1,4 @@
-// Auth-related settings. Database settings stay in config/db.js (not here).
+
 require('dotenv').config();
 
 const env = {
