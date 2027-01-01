@@ -1,4 +1,3 @@
-
 const pool = require("../config/db");
 
 async function findProfileByUserId(userId) {
@@ -13,6 +12,10 @@ async function findProfileByUserId(userId) {
        a.department_id,
        a.degree,
        a.graduation_year,
+       a.cgpa,
+       a.major_cgpa,
+       a.exit_exam_score,
+       a.exit_exam_status,
        a.address,
        a.profile_picture
      FROM users u
@@ -23,7 +26,6 @@ async function findProfileByUserId(userId) {
 
   return result.rows[0] ?? null;
 }
-
 
 async function updateProfile(userId, profile) {
   const client = await pool.connect();
@@ -52,11 +54,7 @@ async function updateProfile(userId, profile) {
            profile_picture = COALESCE($2, profile_picture)
        WHERE user_id = $3
        RETURNING alumni_id`,
-      [
-        profile.address,
-        profile.profile_picture,
-        userId
-      ]
+      [profile.address, profile.profile_picture, userId]
     );
 
     if (alumniResult.rowCount === 0) {
@@ -80,7 +78,6 @@ async function updateProfile(userId, profile) {
     client.release();
   }
 }
-
 
 module.exports = {
   findProfileByUserId,
