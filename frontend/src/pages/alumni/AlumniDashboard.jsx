@@ -4,6 +4,8 @@ import { BriefcaseBusiness, ClipboardList, UserRound } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { apiRequest } from "../../services/api.js";
 import EmploymentCard from "../../components/alumni/EmploymentCard.jsx";
+import ProfileAvatar from "../../components/alumni/ProfileAvatar.jsx";
+import ProfilePictureUpload from "../../components/alumni/ProfilePictureUpload.jsx";
 import {
   Notice,
   PageTitle,
@@ -108,19 +110,30 @@ export default function AlumniDashboard() {
       {profile && (
         <div className="mt-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold text-slate-900">
-                Profile completion
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                {completion}% of contact and academic fields are filled.
-              </p>
+            <div className="flex items-center gap-4">
+              <ProfileAvatar
+                path={profile.profile_picture}
+                name={profile.name}
+                size="lg"
+              />
+              <div>
+                <h2 className="font-semibold text-slate-900">
+                  Profile completion
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  {completion}% of contact and academic fields are filled.
+                </p>
+                <ProfilePictureUpload
+                  profile={profile}
+                  onUploaded={setProfile}
+                />
+              </div>
             </div>
             <Link
               to="/alumni/profile/edit"
               className="text-sm font-semibold text-blue-700"
             >
-              Complete profile
+              Edit profile
             </Link>
           </div>
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">

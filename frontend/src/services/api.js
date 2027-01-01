@@ -1,5 +1,11 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+export function apiAssetUrl(path) {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  const apiOrigin = new URL(API_BASE_URL, window.location.origin).origin;
+  return `${apiOrigin}${path.startsWith("/") ? path : `/${path}`}`;
+}
 const TOKEN_KEY = "ats_token";
 
 export function getAuthToken() {

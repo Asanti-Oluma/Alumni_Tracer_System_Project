@@ -1,4 +1,4 @@
-const pool = require('../config/db');
+const pool = require("../config/db");
 
 const userRepository = {
   // Login with email OR alumni student ID
@@ -46,7 +46,7 @@ const userRepository = {
               r.role_name,
               a.admin_id,
               u.password_changed_at,
-              al.alumni_id, al.student_id, al.department_id AS alumni_department_id,
+              al.alumni_id, al.student_id, al.profile_picture, al.department_id AS alumni_department_id,
               dh.head_id, dh.department_id AS head_department_id
        FROM users u
        JOIN roles r ON r.role_id = u.role_id

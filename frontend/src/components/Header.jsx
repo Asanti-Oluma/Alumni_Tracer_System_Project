@@ -1,5 +1,6 @@
-import { Menu } from 'lucide-react';
-import { useAuth, ROLE_LABELS } from '../context/AuthContext.jsx';
+import { Menu } from "lucide-react";
+import { useAuth, ROLE_LABELS } from "../context/AuthContext.jsx";
+import ProfileAvatar from "../components/alumni/ProfileAvatar.jsx";
 
 export default function Header({ onMenuClick }) {
   const { user } = useAuth();
@@ -14,13 +15,20 @@ export default function Header({ onMenuClick }) {
         >
           <Menu className="w-5 h-5" />
         </button>
-        <span className="text-sm font-semibold text-slate-800">Addis Ababa University</span>
+        <span className="text-sm font-semibold text-slate-800">
+          Addis Ababa University
+        </span>
       </div>
 
       <div className="flex items-center gap-2 text-xs">
-        <span className="hidden sm:inline text-slate-500">{user?.name}</span>
-        <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 font-medium border border-slate-200">
-          {ROLE_LABELS[user?.role] || 'User'}
+        <ProfileAvatar
+          path={user?.profile_picture}
+          name={user?.name}
+          size="sm"
+        />
+        <span className="hidden sm:inline text-slate-600">{user?.name}</span>
+        <span className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
+          {ROLE_LABELS[user?.role] || "User"}
         </span>
       </div>
     </header>

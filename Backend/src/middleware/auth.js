@@ -50,6 +50,7 @@ async function authenticateJWT(req, res, next) {
       admin_id: user.admin_id || null,
       alumni_id: user.alumni_id || null,
       student_id: user.student_id || null,
+      profile_picture: user.profile_picture || null,
       // Used to limit department heads / alumni to their own department
       department_id:
         user.head_department_id || user.alumni_department_id || null,
