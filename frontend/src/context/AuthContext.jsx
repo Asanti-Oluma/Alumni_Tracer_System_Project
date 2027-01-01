@@ -1,25 +1,36 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiRequest, getAuthToken, setAuthToken, setUnauthorizedHandler } from '../services/api.js';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import {
+  apiRequest,
+  getAuthToken,
+  setAuthToken,
+  setUnauthorizedHandler,
+} from "../services/api.js";
 
 // Must match role_name in the database (seed.sql)
 export const ROLES = {
-  ADMIN: 'ADMIN',
-  ALUMNI: 'ALUMNI',
-  DEPARTMENT_HEAD: 'DEPARTMENT_HEAD',
+  ADMIN: "ADMIN",
+  ALUMNI: "ALUMNI",
+  DEPARTMENT_HEAD: "DEPARTMENT_HEAD",
 };
 
 export const ROLE_LABELS = {
-  ADMIN: 'Admin',
-  ALUMNI: 'Alumni',
-  DEPARTMENT_HEAD: 'Department Head',
+  ADMIN: "Admin",
+  ALUMNI: "Alumni",
+  DEPARTMENT_HEAD: "Department Head",
 };
 
 // Where each role lands after login (SRS 3.1.1: "redirects by role")
 export function getHomePathForRole(role) {
-  if (role === ROLES.ADMIN) return '/admin/dashboard';
-  if (role === ROLES.DEPARTMENT_HEAD) return '/department-head/report';
-  if (role === ROLES.ALUMNI) return '/alumni/dashboard';
-  return '/login';
+  if (role === ROLES.ADMIN) return "/admin/dashboard";
+  if (role === ROLES.DEPARTMENT_HEAD) return "/department-head/report";
+  if (role === ROLES.ALUMNI) return "/alumni/dashboard";
+  return "/login";
 }
 
 const AuthContext = createContext(null);
@@ -34,7 +45,7 @@ export function AuthProvider({ children }) {
       setLoading(false);
       return;
     }
-    apiRequest('/auth/me')
+    apiRequest("/auth/me")
       .then((res) => setUser(res.user))
       .catch(() => {
         setAuthToken(null);
@@ -53,30 +64,38 @@ export function AuthProvider({ children }) {
   }, []);
 
   const refreshUser = useCallback(async () => {
-    const res = await apiRequest('/auth/me');
+    const res = await apiRequest("/auth/me");
     setUser(res.user);
     return res.user;
   }, []);
 
   // Returns the logged-in user (so the caller can redirect by role).
   // Throws ApiError with the server's message on failure.
-  const login = useCallback(async (identifier, password) => {
-    const res = await apiRequest('/auth/login', { method: 'POST', body: { identifier, password } });
-    setAuthToken(res.token);
-    try {
-      return await refreshUser(); // full profile (alumni_id, student_id, department_id...)
-    } catch {
-      setUser(res.user);
-      return res.user;
-    }
-  }, [refreshUser]);
+  const login = useCallback(
+    async (identifier, password) => {
+      const res = await apiRequest("/auth/login", {
+        method: "POST",
+        body: { identifier, password },
+      });
+
+      console.log("Login response fields:", Object.keys(res ?? {}));
+
+      if (!res?.token) {
+        setAuthToken(null);
+        setUser(null);
+        throw new Error("Login response did not include a token.");
+      }
+
+      setAuthToken(res.token);
+      return await refreshUser();
+    },
+    [refreshUser]
+  );
 
   const logout = useCallback(async () => {
     try {
-      if (getAuthToken()) await apiRequest('/auth/logout', { method: 'POST' });
-    } catch {
-      
-    }
+      if (getAuthToken()) await apiRequest("/auth/logout", { method: "POST" });
+    } catch {}
     setAuthToken(null);
     setUser(null);
   }, []);
@@ -90,6 +109,6 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
   return ctx;
 }

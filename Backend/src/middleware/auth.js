@@ -27,9 +27,14 @@ async function authenticateJWT(req, res, next) {
     if (!user) {
       return res.status(401).json({ error: "Invalid session." });
     }
-    if (user.password_changed_at &&
-      decoded.iat < Math.floor(new Date(user.password_changed_at).getTime() / 1000)) {
-      return res.status(401).json({ error: "Session expired. Please log in again." });
+    if (
+      user.password_changed_at &&
+      decoded.iat <
+        Math.floor(new Date(user.password_changed_at).getTime() / 1000)
+    ) {
+      return res
+        .status(401)
+        .json({ error: "Session expired. Please log in again." });
     }
     if (user.status !== "ACTIVE") {
       return res.status(403).json({ error: "Account is not active." });
@@ -45,6 +50,7 @@ async function authenticateJWT(req, res, next) {
       admin_id: user.admin_id || null,
       alumni_id: user.alumni_id || null,
       student_id: user.student_id || null,
+      profile_picture: user.profile_picture || null,
       // Used to limit department heads / alumni to their own department
       department_id:
         user.head_department_id || user.alumni_department_id || null,
